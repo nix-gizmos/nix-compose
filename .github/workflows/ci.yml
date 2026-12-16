@@ -17,9 +17,15 @@ permissions:
 # Cachix plus cache.nixos.org already covers it, without spending the repo's
 # Actions cache quota on a multi-gigabyte store.
 
+# The Cachix token and signing key are secrets of the `cachix` environment,
+# which only main and v* tags may deploy from. A job gets them on a push,
+# never on a pull request: a PR runs its own copy of this file, so a
+# condition here would not keep them from it, and what a PR builds is not
+# reviewed yet. Pull requests read the public cache and push nothing.
 jobs:
   lint:
     runs-on: ubuntu-26.04
+    environment: ${{ github.event_name == 'push' && 'cachix' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
@@ -37,6 +43,7 @@ jobs:
 
   test:
     runs-on: ubuntu-26.04
+    environment: ${{ github.event_name == 'push' && 'cachix' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
@@ -60,6 +67,7 @@ jobs:
 
   build:
     runs-on: ubuntu-26.04
+    environment: ${{ github.event_name == 'push' && 'cachix' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
@@ -88,6 +96,7 @@ jobs:
   # cache miss or a full disk blocks a release that does not contain them.
   images:
     runs-on: ubuntu-26.04
+    environment: ${{ github.event_name == 'push' && 'cachix' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
@@ -112,6 +121,7 @@ jobs:
   # not a gate.
   release-check:
     runs-on: ubuntu-26.04
+    environment: ${{ github.event_name == 'push' && 'cachix' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -140,6 +150,7 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [lint, test, build]
     runs-on: ubuntu-26.04
+    environment: cachix
     permissions:
       contents: write
       id-token: write
